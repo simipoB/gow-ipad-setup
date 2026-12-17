@@ -1,0 +1,19 @@
+{
+  "title": "God of War",
+  "steam_appid": 1593500,
+  "steam_folder": "GodOfWar",
+  "exe": "GoW.exe",
+  "exe_sha256": ["caebcb027980d7eac9203d190f9ee649eebc549f8defce138e2114dc91f40452"],
+  "game_dlls": ["bink2w64.dll", "libSceGnm.dll", "libScePad.dll", "libSceJobManager.dll", "libSceGpuAddress.dll"],
+  "msvc_dlls": ["ucrtbase.dll", "vcruntime140.dll", "vcruntime140_1.dll", "msvcp140.dll"],
+  "hooks": ["140b35180=gow_job_wait", "140b33af0=gow_worker_wait", "1403e9f50=ngx_verify",
+            "14099b2a0=ngx_probe_a", "14099c7f0=ngx_probe_b", "140990fa0=ngx_probe_frame",
+            "140662c90=ngx_apply", "1402436c0=ngx_setmode", "140243670=ngx_setmode2"],
+  "app_name": "God of War",
+  "app_exe": "GoW",
+  "bundle_id": "com.gowport.gow",
+  "entitlements": {
+    "com.apple.developer.kernel.increased-memory-limit": true,
+    "com.apple.developer.kernel.extended-virtual-addressing": true
+  }
+}
