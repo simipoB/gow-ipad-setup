@@ -15,13 +15,14 @@ Santa Monica Studio, Valve or Apple.
 - Windows 10 or 11 (64-bit)
 - God of War installed through Steam, updated to the current Steam version. The setup checks `GoW.exe`
   and stops if it is a different build.
-- [Python](https://www.python.org/downloads/) 3.11 or newer. While installing, tick "Add python.exe to PATH".
-- About 3 GB of free space for the tools and the build, and an internet connection the first time
-  (the setup downloads LLVM, about 900 MB, once).
+- About 3 GB of free space for the tools and the build, and an internet connection the first time.
+  The setup downloads LLVM (about 900 MB) once. If the PC has no Python 3.11 or newer, it also installs
+  Python 3.13 from python.org, for your user only, into the setup's `deps\python` folder.
 - 16 GB of RAM or more is best. The build uses every CPU core and takes a few minutes to half an hour the first time.
 
 **iPad**
-- An iPad with an Apple M-series chip and iPadOS 17 or newer. The port was developed on an M5 iPad Pro.
+- An iPad with an Apple M-series chip and iPadOS 17 or newer. The port was developed on an M5 iPad Pro;
+  the game uses about 6 GB of memory, so iPads with 8 GB may close it.
 - Enough free space for the game folder (the setup shows its size at the end).
 - A game controller is best. Without one, an on-screen controller appears.
 
@@ -39,7 +40,7 @@ Santa Monica Studio, Valve or Apple.
 2. Download `gow-ipad-pack-*.zip` from the [Releases](../../releases) page and put it next to
    `setup.bat`. Don't unzip it.
 3. Double-click **`setup.bat`**. It:
-   - sets up Python and downloads LLVM (the compiler) and rcodesign into `deps\`
+   - sets up Python (installing it if needed) and downloads LLVM (the compiler) and rcodesign into `deps\`
    - finds God of War in your Steam library (if it can't, it asks for the folder)
    - checks the game version, converts the game code and compiles it for the iPad
    - writes **`out\GoW.ipa`**
@@ -48,10 +49,15 @@ Santa Monica Studio, Valve or Apple.
 4. Install `out\GoW.ipa` on the iPad with your signing tool.
    To sign with your own certificate instead, run
    `setup.bat -P12 my.p12 -Profile my.mobileprovision` (the profile must allow the two capabilities above).
-5. Copy the whole **GodOfWar** folder from your Steam library
-   (`...\steamapps\common\GodOfWar`) into the app's folder on the iPad. The app's folder is
-   *Files > On My iPad > God of War*. You can copy over USB (Finder on a Mac, Apple Devices or
-   iTunes on Windows: File Sharing) or from a drive in the Files app. Keep the folder name `GodOfWar`.
+5. Copy the game to the iPad: connect it by USB cable, unlock it, and double-click
+   **`copy_to_ipad.bat`**. It copies your whole GodOfWar folder (about 64 GB) into the app, shows the
+   progress, and checks the iPad's free space first. Keep the iPad unlocked and plugged in. If anything
+   interrupts it, run it again: files already on the iPad are skipped. `copy_to_ipad.bat --dry-run` only
+   shows what is missing. On Windows it needs Apple's USB driver: install the **Apple Devices** app from
+   the Microsoft Store (or iTunes), and tap *Trust* on the iPad when it asks.
+
+   You can also copy the folder by hand into *Files > On My iPad > God of War* (for example from a USB
+   drive in the Files app). Keep the folder name `GodOfWar`.
 6. Start the app. The first start translates the game's shaders for Metal and takes longer, and the
    first minutes may stutter while shaders compile. Later starts are faster.
 
@@ -71,11 +77,12 @@ Santa Monica Studio, Valve or Apple.
 | Message or symptom | What to do |
 |---|---|
 | `GoW.exe is not the build this setup supports` | Update the game in Steam and verify its files (Steam > God of War > Properties > Installed Files > Verify). If Steam has a newer update than this setup supports, wait for a new release here. |
-| `Python 3.11 or newer is needed` | Install Python from python.org with "Add python.exe to PATH" ticked, then run the setup again. |
+| `Python could not be installed` | Install Python 3.11 or newer from python.org yourself, then run the setup again. |
 | `ucrtbase.dll not found` | Install the Microsoft Visual C++ 2015-2022 Redistributable (x64). |
 | A file did not compile, or the PC runs out of memory | Run `setup.bat -Jobs 4` to compile fewer files at once. |
 | `signing failed: incorrect password` with the right password | Your .p12 uses AES encryption, which rcodesign can't read. Export it again with legacy encryption (the setup prints the OpenSSL commands). |
 | The app closes right after it starts | Signing dropped the two capabilities (see *Signing*). Check `mxw.log` in the app's folder too. |
+| `No iPad found over USB` (copy_to_ipad) | Use a data cable, unlock the iPad, tap *Trust*, and install the Apple Devices app (or iTunes) on the PC. |
 | The app says it can't find the game | The `GodOfWar` folder must sit directly in the app's folder, with `GoW.exe` inside. |
 
 ## What the setup does

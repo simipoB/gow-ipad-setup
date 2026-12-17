@@ -6,6 +6,7 @@
 #   -Jobs <n>             parallel compile jobs (default: every CPU thread)
 #   -Llvm <bin folder>    use this LLVM instead of downloading LLVM 20.1.8
 #   -Pack <folder or zip> use this runtime pack instead of downloading it
+#   -OwnPython            ignore the PC's Python and install Python 3.13 into deps\python
 param(
     [string]$GamePath,
     [string]$P12,
@@ -14,7 +15,8 @@ param(
     [string]$BundleId,
     [int]$Jobs = 0,
     [string]$Llvm,
-    [string]$Pack
+    [string]$Pack,
+    [switch]$OwnPython
 )
 # native tools write progress to stderr, which Windows PowerShell 5.1 turns into errors under 'Stop':
 # exit codes are checked instead, and cmdlets that must not fail carry -ErrorAction Stop
@@ -33,6 +35,9 @@ $RcsVersion = '0.29.0'
 $RcsUrl = "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F$RcsVersion/apple-codesign-$RcsVersion-x86_64-pc-windows-msvc.zip"
 $RcsSha = '54BB500E2DA7A8DE02FCAE0F331D1CAC6E6D7173B4281042FF9C528BA3159AAA'
 $IcedVersion = '1.22.0'
+$PyVersion = '3.13.11'
+$PyUrl = "https://www.python.org/ftp/python/$PyVersion/python-$PyVersion-amd64.exe"
+$PySha = '30D4654B3EAC7DDFDF2682DB4C8DCB490F3055F4F33C6906D6B828F680152101'
 
 function Say($m) { Write-Host $m }
 function Step($m) { Write-Host ''; Write-Host "== $m" -ForegroundColor Cyan }
@@ -56,15 +61,29 @@ Say 'Builds the iPad app from YOUR Steam copy of God of War. Nothing from the ga
 # ------------------------------------------------------------------------------------------- Python
 Step 'Python'
 $Py = $null
-foreach ($c in @(@('py', '-3'), @('python'))) {
+foreach ($c in $(if ($OwnPython) { @() } else { @(@('py', '-3'), @('python')) })) {
     try {
         $v = & $c[0] $c[1..9] -c 'import sys; print(sys.version_info >= (3, 11), sys.executable)' 2>$null
         if ($LASTEXITCODE -eq 0 -and $v -match '^True (.+)$') { $Py = $Matches[1]; break }
     } catch {}
 }
+$OwnPy = Join-Path $Deps 'python\python.exe'
+if (-not $Py -and (Test-Path $OwnPy)) { $Py = $OwnPy }
 if (-not $Py) {
-    Fail ("Python 3.11 or newer is needed. Install it from https://www.python.org/downloads/ " +
-          "(or run: winget install Python.Python.3.12), then run the setup again.")
+    # none on this PC: Python.org's installer, for this user only, into deps\python (no admin rights,
+    # nothing added to PATH; Windows lists it under installed apps as Python 3.13)
+    Say "  no Python 3.11+ found: installing Python $PyVersion into deps\python (about 30 MB)"
+    $exe = Join-Path $Deps "python-$PyVersion-amd64.exe"
+    Get-File $PyUrl $exe $PySha
+    $p = Start-Process -FilePath $exe -Wait -PassThru -ArgumentList @('/quiet', 'InstallAllUsers=0',
+        "TargetDir=`"$(Join-Path $Deps 'python')`"", 'PrependPath=0', 'Include_launcher=0', 'Include_test=0',
+        'Include_doc=0', 'Include_tcltk=0', 'Shortcuts=0', 'AssociateFiles=0')
+    if ($p.ExitCode -ne 0 -or -not (Test-Path $OwnPy)) {
+        Fail ("Python could not be installed (code $($p.ExitCode)). Install Python 3.11 or newer from " +
+              "https://www.python.org/downloads/ yourself, then run the setup again.")
+    }
+    Remove-Item $exe
+    $Py = $OwnPy
 }
 $Venv = Join-Path $Deps 'venv'
 $VPy = Join-Path $Venv 'Scripts\python.exe'
@@ -175,6 +194,7 @@ if (-not $GamePath) {
 }
 if (-not (Test-Path (Join-Path $GamePath $Game.exe))) { Fail "$GamePath does not hold $($Game.exe)" }
 Say "  $GamePath"
+Set-Content -Path (Join-Path $Deps 'game_path.txt') -Value $GamePath -Encoding UTF8   # for copy_to_ipad.bat
 
 # ------------------------------------------------------------------------------------------ signing
 if ($P12 -and -not $Profile) { Fail '-P12 needs -Profile (the .mobileprovision made for that certificate)' }
@@ -201,5 +221,5 @@ Say "  App: $ipa"
 Say ''
 Say 'Next (README.md has the details):'
 Say '  1. Install the .ipa on the iPad with your signing tool (Sideloadly, AltStore, ...).'
-Say "  2. Copy the whole GodOfWar folder ($size GB) into the app's folder: Files > On My iPad > God of War."
+Say "  2. Connect the iPad by USB and run copy_to_ipad.bat: it copies the GodOfWar folder ($size GB) into the app."
 Say '  3. Start the app. The first start translates the game''s shaders and takes longer.'
