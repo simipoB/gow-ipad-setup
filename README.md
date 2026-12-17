@@ -37,8 +37,9 @@ Santa Monica Studio, Valve or Apple.
 
 1. Download this repository (Code > Download ZIP) and unzip it, for example to `C:\GoWiPad`. Avoid
    folders that OneDrive syncs.
-2. Download `gow-ipad-pack-*.zip` from the [Releases](../../releases) page and put it next to
-   `setup.bat`. Don't unzip it.
+2. Nothing else to download: the setup fetches the runtime pack (`gow-ipad-pack-*.zip`, 2 MB) from the
+   [Releases](../../releases) page itself. Without internet on that PC, download it there and put it
+   next to `setup.bat` (don't unzip it).
 3. Double-click **`setup.bat`**. It:
    - sets up Python (installing it if needed) and downloads LLVM (the compiler) and rcodesign into `deps\`
    - finds God of War in your Steam library (if it can't, it asks for the folder)

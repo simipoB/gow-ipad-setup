@@ -10,6 +10,8 @@
             "14099b2a0=ngx_probe_a", "14099c7f0=ngx_probe_b", "140990fa0=ngx_probe_frame",
             "140662c90=ngx_apply", "1402436c0=ngx_setmode", "140243670=ngx_setmode2"],
   "pack_mxwin": "a4d01bd",
+  "pack_url": "https://github.com/simipoB/gow-ipad-setup/releases/download/v0.1/gow-ipad-pack-a4d01bdc.zip",
+  "pack_sha256": "ee33f4571d64a67289ec0ab52d620eadcd0a339f65aabfbb773cbe8d0e6ba0e1",
   "app_name": "God of War",
   "app_exe": "GoW",
   "bundle_id": "com.gowport.gow",
