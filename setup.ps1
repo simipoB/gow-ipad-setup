@@ -139,21 +139,51 @@ Say '  ok'
 # ------------------------------------------------------------------------------------- runtime pack
 Step 'Runtime pack (the iPad runtime, prebuilt; no game code)'
 $PackDir = Join-Path $Deps 'pack'
+# a pack fits this setup when the lifter files it was built with are the ones in this folder
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+function Test-PackJson([string]$json) {
+    try { $j = $json | ConvertFrom-Json } catch { return $false }
+    if (-not $j.lifter) { return $false }
+    foreach ($p in $j.lifter.PSObject.Properties) {
+        $f = Join-Path $Root $p.Name
+        if (-not (Test-Path $f)) { return $false }
+        if ((Get-FileHash -Algorithm SHA256 $f).Hash.ToLower() -ne $p.Value) { return $false }
+    }
+    return $true
+}
+function Test-PackZip([string]$zip) {
+    try {
+        $z = [System.IO.Compression.ZipFile]::OpenRead($zip)
+        try {
+            $e = $z.Entries | Where-Object { $_.FullName -eq 'pack/pack.json' } | Select-Object -First 1
+            if (-not $e) { return $false }
+            $r = New-Object System.IO.StreamReader($e.Open())
+            try { return (Test-PackJson $r.ReadToEnd()) } finally { $r.Close() }
+        } finally { $z.Dispose() }
+    } catch { return $false }
+}
 if ($Pack) {
     if ($Pack -like '*.zip') {
         Remove-Item -Recurse -Force $PackDir -ErrorAction SilentlyContinue
         Expand-Archive -Force $Pack $Deps -ErrorAction Stop
     } else { $PackDir = $Pack }
-} elseif (-not (Test-Path (Join-Path $PackDir 'pack.json'))) {
-    $local = Get-ChildItem $Root -Filter 'gow-ipad-pack-*.zip' -ErrorAction SilentlyContinue | Select-Object -First 1
-    if (-not $local) { $local = Get-ChildItem (Join-Path $Root 'dist') -Filter 'gow-ipad-pack-*.zip' -ErrorAction SilentlyContinue | Select-Object -First 1 }
+} elseif (-not ((Test-Path (Join-Path $PackDir 'pack.json')) -and
+                (Test-PackJson (Get-Content (Join-Path $PackDir 'pack.json') -Raw)))) {
+    # none yet, or one from an older version of this setup: the zip next to setup.bat that fits
+    $zips = @(Get-ChildItem $Root, (Join-Path $Root 'dist') -Filter 'gow-ipad-pack-*.zip' -ErrorAction SilentlyContinue |
+              Sort-Object LastWriteTime -Descending)
+    $local = $zips | Where-Object { Test-PackZip $_.FullName } | Select-Object -First 1
+    Remove-Item -Recurse -Force $PackDir -ErrorAction SilentlyContinue
     if ($local) {
+        Say "  unpacking $($local.Name)"
         Expand-Archive -Force $local.FullName $Deps -ErrorAction Stop
     } elseif ($Game.pack_url) {
         $zip = Join-Path $Deps 'pack.zip'
         Get-File $Game.pack_url $zip $Game.pack_sha256
         Expand-Archive -Force $zip $Deps -ErrorAction Stop
         Remove-Item $zip
+    } elseif ($zips) {
+        Fail "$($zips[0].Name) is for another version of this setup: download the gow-ipad-pack zip of this release and put it next to setup.bat"
     } else {
         Fail 'no runtime pack: put gow-ipad-pack-*.zip (from the release page) next to setup.bat'
     }

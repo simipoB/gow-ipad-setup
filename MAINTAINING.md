@@ -23,7 +23,7 @@ REV=<mxwin commit> maintainer/build_pack.sh      # -> dist/gow-ipad-pack-<rev>.z
 ```
 `build_pack.sh` packs committed code only (`git archive`). It takes the system symbols lifted code needs
 from an iPad build's objects (`LIFTED_OBJS`, default `~/mxw/ios/gow/obj-O2-O1-O2`), plus everything in
-libcompiler_rt and libsystem_m.
+libcompiler_rt and libsystem_m. Pin `MX11_REV` (the pack records it in `pack.json`): it defaults to mx11 HEAD.
 
 Then test on Windows, from a clean folder, the way a player runs it: `setup.bat`, install the IPA, and
 boot to gameplay with a save. Upload the pack as a release asset. Put its URL and SHA-256 in
@@ -44,3 +44,23 @@ build with a clear message.
   byte-identical apart from line endings.
 - Link against the stubs against a link with the full SDK (same objects): compared bind tables and
   load commands.
+
+## Visual C++ runtime versions (2026-12-17)
+
+Players lift the `ucrtbase.dll`, `vcruntime140*.dll` and `msvcp140.dll` of their own PC, so the lifter has
+to handle every build of them. Tested with GoW on the desktop host (null backend, 240 s of scripted
+gameplay from a save):
+
+| DLL set | ucrtbase | MSVC | result |
+| --- | --- | --- | --- |
+| this PC | 10.0.26100.10248 | 14.51 | gameplay, no error |
+| A | 10.0.22000.832 | 14.44 | gameplay, no error (crashed in memset before mxwin 82d50cc) |
+| B | 10.0.10240 | 14.29 | gameplay, no error (crashed in memcpy before mxwin 82d50cc) |
+| C | 10.0.20348 | 14.30 | gameplay, no error |
+
+mxwin 82d50cc (branch `lift-tables`) added the two jump-table forms these needed: `add rB,rX; jmp rB`
+with the operands swapped (also the memset in libScePad/Gnm/GpuAddress/JobManager) and a table placed right after the
+`jmp` (Windows 10 RTM memcpy). Set B also imports `GetFullPathNameA`, `Get/SetCurrentDirectoryA` and
+`ReadConsoleInputA`, which the runtime does not have; GoW never called them in the run. If a crash
+report names a `ucrtbase.dll+offset` that no lifted frame claims, ask for that PC's DLLs and lift them
+the same way (`build.py --msvc <folder>`).

@@ -486,6 +486,17 @@ class Func:
                      and i.op0_kind == OK.REGISTER and RE.full_register(i.op0_register) == jr
                      and i.op1_kind == OK.MEMORY and i.memory_index_scale == 4
                      and i.memory_base != R.NONE), None)
+        if load is None:
+            # the operands swapped (ucrtbase 10.0.22000 memset): mov eX,[rB+rI*4+T] ; add rB,rX ; jmp rB
+            xreg = breg
+            load = next((i for i in reversed(near) if i.ip < add.ip and i.mnemonic in (M.MOV, M.MOVSXD)
+                         and i.op0_kind == OK.REGISTER and RE.full_register(i.op0_register) == xreg
+                         and i.op1_kind == OK.MEMORY and i.memory_index_scale == 4
+                         and i.memory_base != R.NONE and RE.full_register(i.memory_base) == jr), None)
+            if load is None or any(load.ip < i.ip < add.ip and (self._writes(i, xreg) or self._writes(i, jr))
+                                   for i in near):
+                return None
+            breg = jr
         if load is None or not load.memory_displacement:
             return None
         lb = RE.full_register(load.memory_base)
@@ -539,15 +550,27 @@ class Func:
             bound = self._cmp_bound(load.ip, {idx})
         out = []
         limit = bound if bound is not None and bound < 100000 else 4096
+        # a table placed in the code right after the jmp (ucrtbase 10.0.10240 memcpy): the linear sweep
+        # decodes its bytes as instructions, so the grid says nothing about the targets. It ends where
+        # the lowest target past it starts (the code it jumps to follows it).
+        inline = bound is None and j.next_ip <= T < j.next_ip + 16 and self.inside(T) \
+            and all(self.img.m.read(a, 1) in (b'\xcc', b'\x90') for a in range(j.next_ip, T))
+        end = None
         for k in range(limit):
             if bound is None and k and (T + 4 * k) in self.ins:
+                break
+            if inline and end is not None and T + 4 * k >= end:
                 break
             try:
                 e = struct.unpack('<I', self.img.m.read(T + 4 * k, 4))[0]
             except KeyError:
                 break
             t = BASE + e
-            why = self.bad_target(t, strict=bound is None)
+            why = self.bad_target(t, strict=bound is None and not inline)
+            if inline and not why and t < T + 4 * (k + 1):
+                why = 'in-table'
+            if inline and not why and t > T:
+                end = t if end is None else min(end, t)
             if why == 'outside' and bound is not None and self.img.in_code(t):
                 # a proven bound and an RVA table: a target in other code is real (PGO cold code without
                 # .pdata dispatching into its hot part); it becomes a tail call
@@ -563,7 +586,7 @@ class Func:
                 break
             out.append(t)
         if bound is None:
-            self.notes.append(f'table {j.ip:#x} unbounded, {len(out)} entries')
+            self.notes.append(f'table {j.ip:#x} {"inline" if inline else "unbounded"}, {len(out)} entries')
         return sorted(set(out))
 
     def jump_table(self, j):
