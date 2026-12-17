@@ -252,6 +252,13 @@ with the memory capability – packed into `GoW.ipa`.
 PC first, then on the iPad with logs and frame timing – together with **Claude Code** (Anthropic's AI coding
 agent), which did much of the analysis, debugging and implementation in long interactive sessions.
 
+**License:** this repository (setup scripts, lifter, tools, `sysinc/` headers) and the runtime in the pack (built from
+mxwin and mx11) are free software under the GNU General Public License, version 3 (GPL-3.0-only) – see `LICENSE`.
+Copyright (C) 2026 SimipoB. Not covered: God of War and every file from it belong to Sony Interactive Entertainment; the
+setup never downloads or ships them, and the `GoW.ipa` it builds contains your copy of the game – it's for your own iPad,
+don't share it. The tools the setup downloads keep their own licenses (LLVM: Apache-2.0 with LLVM exception; rcodesign:
+MPL-2.0; Python: PSF). The pack's `sdk/` link stubs are lists of iPadOS library and function names.
+
 ---
 
 ## Troubleshooting
