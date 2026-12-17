@@ -373,7 +373,13 @@ def sign(a, app):
     plistlib.dump(ents, open(ent, 'wb'), fmt=plistlib.FMT_XML)
     cmd += ['-e', '@main:' + ent, app]   # explicit scope: rcodesign reads 'D:\\...' as scope 'D' otherwise
     if run(cmd, os.path.join(a.work, 'sign.log')):
-        die('signing failed:\n' + open(os.path.join(a.work, 'sign.log'), errors='replace').read()[-2000:])
+        msg = open(os.path.join(a.work, 'sign.log'), errors='replace').read()[-2000:]
+        if 'incorrect password' in msg and a.p12:
+            msg += ('\nIf the password is right, the .p12 uses AES encryption, which rcodesign cannot read. '
+                    'Export it again with legacy (3DES) encryption, for example with OpenSSL 3:\n'
+                    '  openssl pkcs12 -in my.p12 -nodes -out tmp.pem\n'
+                    '  openssl pkcs12 -export -legacy -in tmp.pem -out my-legacy.p12   (then delete tmp.pem)')
+        die('signing failed:\n' + msg)
 
 
 def make_ipa(a, app):

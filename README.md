@@ -74,6 +74,7 @@ Santa Monica Studio, Valve or Apple.
 | `Python 3.11 or newer is needed` | Install Python from python.org with "Add python.exe to PATH" ticked, then run the setup again. |
 | `ucrtbase.dll not found` | Install the Microsoft Visual C++ 2015-2022 Redistributable (x64). |
 | A file did not compile, or the PC runs out of memory | Run `setup.bat -Jobs 4` to compile fewer files at once. |
+| `signing failed: incorrect password` with the right password | Your .p12 uses AES encryption, which rcodesign can't read. Export it again with legacy encryption (the setup prints the OpenSSL commands). |
 | The app closes right after it starts | Signing dropped the two capabilities (see *Signing*). Check `mxw.log` in the app's folder too. |
 | The app says it can't find the game | The `GodOfWar` folder must sit directly in the app's folder, with `GoW.exe` inside. |
 
