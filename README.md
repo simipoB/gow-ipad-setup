@@ -1,11 +1,15 @@
 # God of War for M-series iPad
 
-Play **God of War (2018)** natively on an M-series iPad, built from **your own Steam copy** of the game.
+Hi! This repo sets up the **Steam version of God of War (2018)** to run natively on an **M-series
+iPad**. You run one setup on your Windows PC, it builds the iPad app from **your own copy** of the game,
+and you copy your game folder over. It's not an emulator or a streaming service: the game runs on the
+iPad itself, on Metal.
 
-This setup runs on your Windows PC. It reads the game from your Steam folder, converts the game's code
-for the iPad's processor, and builds an iPad app (`GoW.ipa`). You install the app, copy your game folder
-over, and play. It is not an emulator or a streaming service: the game runs on the iPad itself, on
-Metal.
+I made and tested this on my **M5 iPad Pro (12 GB RAM)**, where it runs at a **locked 30 fps**. That's
+the only Apple device I have, so I haven't been able to try other iPads or any iPhone. If you try it on
+another device, please [open an issue](../../issues) with your iPad model, your iPadOS version and the
+`mxw.log` file from the app's folder, whether it works or not. That's how I can find out how it runs
+on other iPads.
 
 **No part of the game is downloaded or included here.** The game's code is converted on your PC from your
 own files, and the game's data is copied from your own Steam install. You need to own God of War on Steam.
