@@ -27,11 +27,11 @@ Santa Monica Studio, Valve or Apple.
 - A game controller is best. Without one, an on-screen controller appears.
 
 **Signing**
-- iPadOS only runs apps signed for your device. Use a sideloading tool (for example Sideloadly or
-  AltStore) or your own Apple developer certificate.
-- The game needs two capabilities: **Increased Memory Limit** and **Extended Virtual Addressing**.
-  The setup writes both into the app. Your Apple account and signing tool must keep them, or the app
-  closes as soon as it starts. A paid Apple Developer account can turn both on for an App ID.
+- iPadOS only runs apps signed for your device. A **free Apple ID** is enough (see
+  [Free Apple ID](#free-apple-id)); a paid Apple Developer account or your own certificate works too.
+- The game needs the **Increased Memory Limit** capability. The setup writes it into the app, together
+  with Extended Virtual Addressing, which only paid accounts get and the game can do without. Your
+  signing tool must keep Increased Memory Limit. If it drops it, the app says so when it starts.
 
 ## Steps
 
@@ -46,9 +46,9 @@ Santa Monica Studio, Valve or Apple.
    - writes **`out\GoW.ipa`**
 
    If it stops (closed window, power cut, error), run it again. It continues where it stopped.
-4. Install `out\GoW.ipa` on the iPad with your signing tool.
-   To sign with your own certificate instead, run
-   `setup.bat -P12 my.p12 -Profile my.mobileprovision` (the profile must allow the two capabilities above).
+4. Install `out\GoW.ipa` on the iPad with your signing tool ([Free Apple ID](#free-apple-id) lists
+   the ones that work). To sign with your own certificate instead, run
+   `setup.bat -P12 my.p12 -Profile my.mobileprovision` (the profile must allow Increased Memory Limit).
 5. Copy the game to the iPad: connect it by USB cable, unlock it, and double-click
    **`copy_to_ipad.bat`**. It copies your whole GodOfWar folder (about 64 GB) into the app, shows the
    progress, and checks the iPad's free space first. Keep the iPad unlocked and plugged in. If anything
@@ -60,6 +60,33 @@ Santa Monica Studio, Valve or Apple.
    drive in the Files app). Keep the folder name `GodOfWar`.
 6. Start the app. The first start translates the game's shaders for Metal and takes longer, and the
    first minutes may stutter while shaders compile. Later starts are faster.
+
+## Free Apple ID
+
+A free Apple ID can sign the app. Apple's limits for free accounts: the app stops opening after
+**7 days** until your signing tool refreshes it, at most 3 sideloaded apps at a time, and 10 new App IDs
+a week. Refreshing or reinstalling with the same tool and Apple ID keeps the game folder on the iPad;
+deleting the app deletes it.
+
+The signing tool must keep **Increased Memory Limit**. These are reported to keep it with a free account:
+
+- **AltStore** (2.2 or later), with AltServer on the PC. It keeps the capability and refreshes the app
+  over Wi-Fi while AltServer runs. Follow AltStore's guide for Windows to set it up, then open
+  `GoW.ipa` in AltStore (*My Apps > +*).
+- **SideStore**, plus a one-time fix with **GetMoreRam**: install `GoW.ipa` with SideStore, sideload
+  GetMoreRam and sign in with the same Apple ID, open *App IDs*, tap *Refresh*, pick God of War's App
+  ID, choose *Add Increased Memory Limit*, then install `GoW.ipa` from SideStore again. The capability
+  stays on that App ID, so later refreshes keep it. Delete GetMoreRam afterwards to free its app slot.
+
+**Sideloadly** is reported to drop the capability with a free account; the app then shows the
+message below instead of starting the game.
+
+The first time you start a sideloaded app, iPadOS asks for **Developer Mode** (Settings > Privacy &
+Security > Developer Mode, then restart) and, for a free account, to trust your Apple ID under
+Settings > General > VPN & Device Management.
+
+These tools add your team ID to the app's bundle identifier. That is fine: `copy_to_ipad.bat` finds
+the app by its name.
 
 ## Playing
 
@@ -81,7 +108,8 @@ Santa Monica Studio, Valve or Apple.
 | `ucrtbase.dll not found` | Install the Microsoft Visual C++ 2015-2022 Redistributable (x64). |
 | A file did not compile, or the PC runs out of memory | Run `setup.bat -Jobs 4` to compile fewer files at once. |
 | `signing failed: incorrect password` with the right password | Your .p12 uses AES encryption, which rcodesign can't read. Export it again with legacy encryption (the setup prints the OpenSSL commands). |
-| The app closes right after it starts | Signing dropped the two capabilities (see *Signing*). Check `mxw.log` in the app's folder too. |
+| The app says it was installed without the "Increased Memory Limit" capability | Your signing tool dropped it. Install the app again as [Free Apple ID](#free-apple-id) describes. |
+| The app closes right after it starts | Check `mxw.log` in the app's folder. With a free Apple ID, make sure the 7 days haven't run out (refresh it in your signing tool). |
 | `No iPad found over USB` (copy_to_ipad) | Use a data cable, unlock the iPad, tap *Trust*, and install the Apple Devices app (or iTunes) on the PC. |
 | The app says it can't find the game | The `GodOfWar` folder must sit directly in the app's folder, with `GoW.exe` inside. |
 

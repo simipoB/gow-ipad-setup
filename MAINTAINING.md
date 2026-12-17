@@ -21,6 +21,8 @@ runtime must come from the same mxwin commit.
 REV=<mxwin commit> maintainer/sync_lifter.sh     # lifter files from that commit
 REV=<mxwin commit> maintainer/build_pack.sh      # -> dist/gow-ipad-pack-<rev>.zip
 ```
+Set `pack_mxwin` in `game/game.json` to that commit: the setup only takes a pack built from it (a player
+who updates the repository gets the new runtime even when the lifter did not change).
 `build_pack.sh` packs committed code only (`git archive`). It takes the system symbols lifted code needs
 from an iPad build's objects (`LIFTED_OBJS`, default `~/mxw/ios/gow/obj-O2-O1-O2`), plus everything in
 libcompiler_rt and libsystem_m. Pin `MX11_REV` (the pack records it in `pack.json`): it defaults to mx11 HEAD.
@@ -64,3 +66,22 @@ with the operands swapped (also the memset in libScePad/Gnm/GpuAddress/JobManage
 `ReadConsoleInputA`, which the runtime does not have; GoW never called them in the run. If a crash
 report names a `ucrtbase.dll+offset` that no lifted frame claims, ask for that PC's DLLs and lift them
 the same way (`build.py --msvc <folder>`).
+
+## Free Apple IDs (2026-12-17; worked out from sources, not yet tried on an iPad)
+
+- Apple's capability table (developer.apple.com/help/account/reference/supported-capabilities-ios): a
+  free account ("Apple Developer") gets no Extended Virtual Addressing. Sideloading tools drop
+  entitlements the account's profile lacks.
+- Increased Memory Limit works with a free account (Xcode Personal Team; AltStore 2.2+; SideStore only
+  after GetMoreRam adds it to the App ID, SideStore issue 1616). Sideloadly is reported to drop it.
+- Address space (XNU, bsd/kern/kern_exec.c `proc_apply_jit_and_vm_policies`): the 64 GiB "jumbo" map is
+  given for JIT, extended-virtual-addressing, increased-memory-limit or increased-debugging-memory-limit.
+  Without any of them an app on a >3 GB device ends at 15.375 GiB (osfmk/arm64/sptm/pmap/pmap.c
+  `ARM64_MAX_OFFSET_DEVICE_LARGE`), with the shared cache at 6-10 GiB: the largest free piece is about
+  5.4 GiB. GoW reserves 1368 + 3332 + 8192 MiB and peaks near 25 GiB virtual, so it needs
+  increased-memory-limit (or EVA) but not EVA itself.
+- `MXW_VA_NEED_MB=12288` (game/env.txt): the app maps 12 GiB of address space at start and, if that
+  fails, tells the player to reinstall with a tool that keeps Increased Memory Limit (mxwin a4d01bd,
+  rt/ios/ios_host.mm). The log line is `ios: address space probe 12288 MiB: ok|FAILED`.
+- To confirm on a device: sign with a free Apple ID through AltStore, check the log for the probe line and
+  `memory available at start`, and play a few minutes.

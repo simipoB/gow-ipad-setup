@@ -139,11 +139,13 @@ Say '  ok'
 # ------------------------------------------------------------------------------------- runtime pack
 Step 'Runtime pack (the iPad runtime, prebuilt; no game code)'
 $PackDir = Join-Path $Deps 'pack'
-# a pack fits this setup when the lifter files it was built with are the ones in this folder
+# a pack fits this setup when the lifter files it was built with are the ones in this folder, and it
+# holds the runtime game.json pins (pack_mxwin)
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 function Test-PackJson([string]$json) {
     try { $j = $json | ConvertFrom-Json } catch { return $false }
     if (-not $j.lifter) { return $false }
+    if ($Game.pack_mxwin -and -not ([string]$j.mxwin).StartsWith($Game.pack_mxwin)) { return $false }   # the runtime this release pins
     foreach ($p in $j.lifter.PSObject.Properties) {
         $f = Join-Path $Root $p.Name
         if (-not (Test-Path $f)) { return $false }

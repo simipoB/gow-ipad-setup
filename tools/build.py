@@ -433,6 +433,8 @@ def main():
     for f, h in pj['lifter'].items():
         if sha256(os.path.join(R, f)) != h:
             die(f'the runtime pack does not match this setup ({f} differs): download the pack of this release.')
+    if GAME.get('pack_mxwin') and not pj['mxwin'].startswith(GAME['pack_mxwin']):
+        die(f'the runtime pack is {pj["mxwin"][:8]}, this setup needs {GAME["pack_mxwin"]}: download the pack of this release.')
     t0 = time.time()
     log('[1/6] Checking the game')
     exe, dlls = check(a)
